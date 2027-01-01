@@ -346,6 +346,59 @@ const CAST: Regular[] = [
 
 export const REGULARS = Object.fromEntries(CAST.map((r) => [r.id, r])) as Record<Id, Regular>;
 
+/** The two I poured for. */
+export const MY_PICKS: Id[] = ['mythos', 'time-slip-search'];
+
+/** Shouted from an empty glass while you pour for somebody else. */
+export const HECKLES: Record<Id, string> = {
+  'mythos': 'I know 370 gods. One of them does lightning.',
+  'cereal-tasting': 'I detect notes of betrayal.',
+  'ocean-simulator': 'I’m not crying. This is just how I am.',
+  'coding-jokes': 'A project walks out of a bar. That’s it. That’s the joke.',
+  'site-sheriff': 'I’m writing this down.',
+  'plant-therapy': 'And how do you think my glass feels?',
+  'blackjack-game': 'I’d have split that.',
+  'contradict-me': 'Great choice. I hate it.',
+  'specter': 'I’m dead and I felt that.',
+  'pollyglot': 'I’m fine. That means “I’m not fine” in every language.',
+  'constellation-events': 'It’s okay. I’m used to watching from very far away.',
+  'time-slip-search': 'I know a song about this. It’s a sad one.',
+  'critter-vale': 'Is it my turn? Is it my turn now? How about now?',
+  'rootwyrm': 'I’m one customer with several mouths. Think about it.',
+  'pass-game': 'I am experiencing jealousy. I have been practicing.',
+  'stepfree': 'I’d like to report an outage. It’s my glass.',
+  'consent-compass': 'I don’t remember agreeing to this.',
+  'encryption-visualizer': 'Eve heard that pour. Eve is disappointed.',
+  'lumira': 'Hold that pose. I’m calling it “The Wrong Glass.”',
+  'apoc-bnb': 'I can offer you a bunker. Sleeps two. No? Fine.',
+  'particle-system': 'I’m not falling apart. I always look like this.',
+};
+
+/** Everybody still at the bar counts down to midnight, more or less together. */
+export const COUNTDOWN: Record<Id, [second: number, shout: string]> = {
+  'contradict-me': [10, 'Eleven.'],
+  'ocean-simulator': [10, 'I’m making waves! Sorry. Sorry about that.'],
+  'mythos': [9, 'One for each Muse. They’re all late.'],
+  'rootwyrm': [9, 'Nine! Nine! Nine! That was all me.'],
+  'pollyglot': [8, 'Ocho! Huit! Eight!'],
+  'plant-therapy': [8, 'And breathe out.'],
+  'coding-jokes': [7, 'Six looks nervous. You know why.'],
+  'site-sheriff': [7, 'I’m giving seven a 50.'],
+  'pass-game': [6, 'I am counting on my fingers. I have the usual amount.'],
+  'lumira': [6, 'Lovely. Could it be foggier?'],
+  'critter-vale': [5, 'IS IT NOW? IS IT NOW?'],
+  'particle-system': [5, 'I’m going everywhere!'],
+  'cereal-tasting': [4, 'A dry number. Hints of oat.'],
+  'specter': [4, 'I’ve already had my last one of these.'],
+  'constellation-events': [4, 'Everybody look up!'],
+  'blackjack-game': [3, 'Hit me!'],
+  'consent-compass': [3, 'Did everyone agree to this?'],
+  'apoc-bnb': [2, 'This is usually when people book.'],
+  'time-slip-search': [2, 'Nobody touch the radio!'],
+  'encryption-visualizer': [1, 'Or zero. I can’t tell you which.'],
+  'stepfree': [1, 'Stand clear of the closing year!'],
+};
+
 /** Fraction of the year's commits poured once `to` months have gone in. */
 export function level(id: Id, to: number): number {
   const { months, total } = facts[id];

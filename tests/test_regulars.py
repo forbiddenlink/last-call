@@ -39,6 +39,12 @@ def test_everyone_has_a_seat() -> None:
     assert sorted(seats) == sorted(re.findall(r"^    id: '([\w-]+)'", STORY, re.M)) == sorted(DATA)
 
 
+def test_everyone_heckles_and_counts() -> None:
+    heckles, countdown = (re.search(rf"export const {n}\b.*?= {{\n(.*?)\n}};", STORY, re.S).group(1) for n in ("HECKLES", "COUNTDOWN"))
+    assert sorted(re.findall(r"^  '([\w-]+)':", heckles, re.M)) == sorted(re.findall(r"^  '([\w-]+)':", countdown, re.M)) == sorted(DATA)
+    assert {int(n) for n in re.findall(r": \[(\d+),", countdown)} == set(range(1, 11))
+
+
 def test_months_add_up() -> None:
     for r in DATA.values():
         assert sum(r["months"]) == r["total"] == sum(r["days"].values())

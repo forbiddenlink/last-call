@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Portrait } from './art';
 import { Glass, Nip } from './Glass';
-import { bell, door, drop, pour as pourSound, setSound, stamp, voice } from './sound';
-import { facts, REGULARS, ROUNDS, type Id } from './story';
+import { bell, cheers, door, drop, pour as pourSound, setSound, stamp, tick, voice } from './sound';
+import { COUNTDOWN, facts, HECKLES, REGULARS, ROUNDS, type Id } from './story';
+import { compare, Receipt, tabImage, tabText, type Shift } from './Tab';
 
-type Phase = 'intro' | 'bar' | 'last' | 'home';
+type Phase = 'intro' | 'bar' | 'last' | 'count' | 'home';
 type Call = 'more' | 'cab';
 const GOODBYES = 3;
-const POUR_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1300;
+const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const POUR_MS = CALM ? 0 : 1300;
+/** Long enough to read a heckle before the next one. */
+const HECKLE_MS = 2400;
+const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 /** Last call is poured in quarters. A full glass takes four, and the bottle holds two glasses. */
 const FULL = 4;
 const BOTTLE = 2 * FULL;
@@ -45,6 +50,10 @@ export function App(): React.JSX.Element {
   const [talking, setTalking] = useState(false);
   const [sound, setSoundOn] = useState(false);
   const [still, setStill] = useState(false);
+  const [heckler, setHeckler] = useState<Id | null>(null);
+  const [second, setSecond] = useState(10);
+  const [note, setNote] = useState('');
+  const heckles = useRef<{ at: number; to?: Id; said: Id[] }>({ at: 0, said: [] });
   const words = useRef<HTMLParagraphElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const hold = useRef<{ timer?: number; held: boolean }>({ held: false });
@@ -66,7 +75,9 @@ export function App(): React.JSX.Element {
   const left = BOTTLE - Object.values(nips).reduce((a, b) => a + b, 0);
   const kept = stayed.filter((id) => nips[id] === FULL);
   const rest = stayed.filter((id) => !kept.includes(id)).sort((a, b) => (nips[b] ?? 0) - (nips[a] ?? 0));
-  const cabs = [...rest.slice(GOODBYES), ...cabbed];
+  const shift: Shift = { kept, splashed: rest.filter((id) => nips[id]), dry: rest.filter((id) => !nips[id]), cabbed };
+  const shouters = stayed.filter((id) => COUNTDOWN[id][0] === second);
+  const shouter = phase === 'count' ? shouters[order[0] % shouters.length] : undefined;
   const no = everyone.length - kept.length;
   const done = left === 0 || kept.length === stayed.length;
   const to = (id: Id): number => (beats[id] ? REGULARS[id].beats[beats[id] - 1].to : 0);
@@ -133,12 +144,47 @@ export function App(): React.JSX.Element {
       localStorage.setItem(SEEN, JSON.stringify([...new Set([...(at === 0 && readSeen().length === ROUNDS.length ? [] : readSeen()), order[at]])]));
     } catch { /* private browsing: every shift starts from the first round */ }
   }
+  function lightsOut(): void {
+    if (!done) return;
+    bell();
+    setHeckler(null);
+    setSecond(10);
+    setPhase(CALM || still ? 'home' : 'count');
+  }
+  function pourBack(): void {
+    setNips({});
+    setHeckler(null);
+  }
+  async function saveTab(): Promise<void> {
+    try {
+      const file = await tabImage(shift);
+      if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: tabText(shift) });
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setNote('Saved.');
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setNote('That didn’t save. A screenshot works too.');
+    }
+  }
+  async function copyTab(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(tabText(shift));
+      setNote('Copied.');
+    } catch {
+      setNote(tabText(shift));
+    }
+  }
   function lastCall(): void {
     bell();
     setWho(null);
     setPhase('last');
   }
   function nip(id: Id): void {
+    heckles.current.to = id;
     setNips((now) => {
       const spent = Object.values(now).reduce((a, b) => a + b, 0);
       const has = now[id] ?? 0;
@@ -164,23 +210,49 @@ export function App(): React.JSX.Element {
     setBeats({});
     setCalls({});
     setNips({});
+    setNote('');
+    heckles.current = { at: 0, said: [] };
     setWho(null);
     setPhase('intro');
   }
 
   const poured = BOTTLE - left;
   useEffect(() => {
-    if (poured) drop(poured);
+    if (!poured) return;
+    drop(poured);
+    const h = heckles.current;
+    if (Date.now() - h.at < HECKLE_MS) return;
+    const thirsty = stayed.filter((id) => id !== h.to && !nips[id]);
+    const fresh = thirsty.filter((id) => !h.said.includes(id));
+    const pool = fresh.length ? fresh : thirsty;
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    if (!id) return;
+    heckles.current = { ...h, at: Date.now(), said: [...h.said, id] };
+    setHeckler(id);
+    voice(id, HECKLES[id].length);
   }, [poured]);
+
+  useEffect(() => {
+    if (phase !== 'count' || still) return;
+    tick(second);
+    const t = setTimeout(() => (second > 1 ? setSecond(second - 1) : setPhase('home')), 1000);
+    return () => clearTimeout(t);
+  }, [phase, second, still]);
+
+  useEffect(() => {
+    if (phase !== 'home') return;
+    bell();
+    cheers();
+  }, [phase]);
 
   const verdict = stayed.length === 0 ? 'You sent everybody home. The bottle’s still full.'
     : kept.length === 2 ? `${list.format(kept.map((id) => REGULARS[id].name))} get a 2027.`
     : kept.length === 1 ? `${REGULARS[kept[0]].name} gets a 2027.`
     : 'Everybody got a splash. Nobody got a year.';
-  const clock = phase === 'home' ? 'Midnight' : phase === 'last' ? '11:55 PM' : phase === 'bar' ? `${5 + hour} PM` : 'Dec 31';
+  const clock = phase === 'home' ? 'Midnight' : phase === 'count' ? '11:59 PM' : phase === 'last' ? '11:55 PM' : phase === 'bar' ? `${5 + hour} PM` : 'Dec 31';
 
   return (
-    <main className={`room ${phase}${active ? ' serving' : ''}${still ? ' still' : ''}`}>
+    <main className={`room ${phase}${active ? ' serving' : ''}${still ? ' still' : ''}`} style={phase === 'count' ? { '--dark': (11 - second) / 10 } as React.CSSProperties : undefined}>
       <header>
         <h1 className={phase === 'last' || phase === 'intro' ? 'sign lit' : 'sign'}>Last Call</h1>
         <p className="clock">{clock}</p>
@@ -215,12 +287,12 @@ export function App(): React.JSX.Element {
             })}
           </ul>
         ) : (
-          <ul className="crowd" data-size={phase === 'home' || stayed.length < 7 ? 's' : stayed.length < 13 ? 'm' : 'l'}>
+          <ul className="crowd" data-size={phase === 'home' || stayed.length < 5 ? 's' : stayed.length < 13 ? 'm' : 'l'}>
             {(phase === 'home' ? kept : stayed).map((id) => {
               const n = nips[id] ?? 0;
               const body = <><Portrait id={id} bust /><Nip level={n / FULL} /><span className="name">{REGULARS[id].name}</span></>;
               return (
-                <li key={id} className={`guest${n === FULL ? ' kept' : ''}`}>
+                <li key={id} className={`guest${n === FULL ? ' kept' : ''}${heckler === id || shouter === id ? ' loud' : ''}`}>
                   {phase === 'last'
                     ? <button type="button" aria-disabled={left === 0 || n === FULL} aria-label={`Pour for ${REGULARS[id].name}. ${n === FULL ? 'Full' : `${n} of ${FULL} quarters`}`} onPointerDown={(e) => { if (e.button === 0) press(id); }} onPointerLeave={() => clearInterval(hold.current.timer)} onContextMenu={(e) => e.preventDefault()} onClick={() => tap(id)}>{body}</button>
                     : <div>{body}</div>}
@@ -276,25 +348,41 @@ export function App(): React.JSX.Element {
             <div className="say">
               <h2 className="big" ref={title} tabIndex={-1}>{stayed.length ? (left ? 'One bottle left. It fills two glasses.' : 'That’s the bottle.') : 'Nobody’s left to pour for.'}</h2>
               {stayed.length > 0 && <p>{done ? (kept.length ? 'A full glass is a whole 2027.' : 'The bottle’s empty, and no glass is full.') : 'Press and hold someone to fill their glass. Only a full one gets a 2027.'}</p>}
+              {heckler && <p className="heckle" key={heckler}><b>{REGULARS[heckler].name}</b> {HECKLES[heckler]}</p>}
               <div className="choices">
-                <button type="button" className="brass" aria-disabled={!done} onClick={() => { if (done) { bell(); setPhase('home'); } }}>Turn off the sign</button>
-                {poured > 0 && <button type="button" className="plain" onClick={() => setNips({})}>Pour it back</button>}
+                <button type="button" className="brass" aria-disabled={!done} onClick={lightsOut}>Turn off the sign</button>
+                {poured > 0 && <button type="button" className="plain" onClick={pourBack}>Pour it back</button>}
               </div>
             </div>
           </div>
         )}
+        {phase === 'count' && (
+          <div className="say count">
+            <h2 className="big" ref={title} tabIndex={-1} key={second}>{NUMBERS[second]}</h2>
+            <p className="heckle">{shouter ? <><b>{REGULARS[shouter].name}</b> {COUNTDOWN[shouter][1]}</> : stayed.length === 0 && second === 10 ? 'It’s just you counting.' : '\u00a0'}</p>
+            <button type="button" className="plain" onClick={() => setPhase('home')}>Skip to midnight</button>
+          </div>
+        )}
         {phase === 'home' && (
-          <div className="say end">
-            <h2 className="big" ref={title} tabIndex={-1}>{verdict}</h2>
-            <p className="rule"><q>Bartending taught me that saying no is a skill, not a weakness.</q> <cite><a href={POST} target="_blank" rel="noreferrer">Me, in March</a></cite></p>
-            <p>{no > 0 ? `You just said no to ${no === 1 ? 'one' : no} of my projects. ` : ''}I built {no === 1 ? 'it' : no > 1 ? 'them' : 'all of them'}. Now I have to do it for real.</p>
-            <ul className="byes">
-              {[...kept, ...rest.slice(0, GOODBYES)].map((id) => (
-                <li key={id} className={kept.includes(id) ? 'yes' : undefined}><q>{kept.includes(id) ? REGULARS[id].stay : REGULARS[id].go}</q> <a href={facts[id].url} target="_blank" rel="noreferrer">{REGULARS[id].name}</a></li>
-              ))}
-            </ul>
-            {cabs.length > 0 && <p className="cabs">In a cab: {cabs.map((id, i) => <span key={id}>{i > 0 && ', '}<a href={facts[id].url} target="_blank" rel="noreferrer">{REGULARS[id].name}</a></span>)}</p>}
-            <button type="button" className="brass" onClick={again}>Work another shift</button>
+          <div className="end">
+            <div className="say">
+              <h2 className="big" ref={title} tabIndex={-1}>{verdict}</h2>
+              <ul className="byes">
+                {[...kept, ...rest.slice(0, GOODBYES)].map((id) => (
+                  <li key={id} className={kept.includes(id) ? 'yes' : undefined}><q>{kept.includes(id) ? REGULARS[id].stay : REGULARS[id].go}</q> <span>{REGULARS[id].name}</span></li>
+                ))}
+              </ul>
+              <p className="mine">{compare(shift)}</p>
+              <p>{no > 0 ? `You said no to ${no === 1 ? 'one' : no} of my projects. ` : ''}I built {no === 1 ? 'it' : no > 1 ? 'them' : 'all of them'}. Now I have to do it for real.</p>
+              <p className="rule"><q>Bartending taught me that saying no is a skill, not a weakness.</q> <cite><a href={POST} target="_blank" rel="noreferrer">Me, in March</a></cite></p>
+              <div className="choices">
+                <button type="button" className="brass" onClick={saveTab}>Keep your tab</button>
+                <button type="button" className="brass dark" onClick={again}>Work another shift</button>
+                <button type="button" className="plain" onClick={copyTab}>Copy as text</button>
+              </div>
+              <p className="note" role="status">{note}</p>
+            </div>
+            <Receipt shift={shift} />
           </div>
         )}
       </section>
