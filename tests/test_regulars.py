@@ -3,6 +3,8 @@ import datetime as dt
 import json
 import pathlib
 import re
+import sys
+import subprocess
 
 import pytest
 
@@ -177,3 +179,14 @@ def test_archived() -> None:
 def test_monday_was_three_days_ago() -> None:
     assert (SHIFT - dt.date(2026, 12, 28)).days == 3
     assert dt.date(2026, 12, 28).strftime("%A") == "Monday"
+
+
+@pytest.mark.parametrize("prefix", ["sk-ant-api03-", "sk_live_", "rk_live_", "pk_live_", "whsec_", "napi_", "ghp_", "ghs_", "github_pat_", "xoxb-1234-", "AKIA", "AIza"])
+def test_privacy_scan_catches_keys(tmp_path: pathlib.Path, prefix: str) -> None:
+    (tmp_path / "leak.ts").write_text(prefix + "A1" * (8 if prefix == "AKIA" else 12))
+    run = subprocess.run([sys.executable, "scripts/privacy_scan.py", str(tmp_path)], capture_output=True, text=True)
+    assert run.returncode == 1 and ": secret:" in run.stdout
+
+
+def test_privacy_scan_rejects_a_missing_folder() -> None:
+    assert subprocess.run([sys.executable, "scripts/privacy_scan.py", "nope"], capture_output=True).returncode == 1
