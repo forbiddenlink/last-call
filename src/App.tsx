@@ -159,15 +159,19 @@ export function App(): React.JSX.Element {
     try {
       const file = await tabImage(shift);
       if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: tabText(shift) });
-        return;
+        try {
+          await navigator.share({ files: [file], text: tabText(shift) });
+          return;
+        } catch (e) {
+          if (e instanceof DOMException && e.name === 'AbortError') return;
+        }
       }
       const url = URL.createObjectURL(file);
       Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setNote('Saved.');
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setNote('That didn’t save. A screenshot works too.');
+    } catch {
+      setNote('That didn’t save. A screenshot works too.');
     }
   }
   async function copyTab(): Promise<void> {
