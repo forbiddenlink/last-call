@@ -28,7 +28,7 @@ const CAST: Regular[] = [
     hello: 'Finally. I’m an encyclopedia of mythology. 370 gods in me, and not one can get a bartender’s attention.',
     pour: ['#7c4a12', '#ffd978'],
     beats: [
-      { ask: 'Been coming here long?', to: 1, sha: 'c42bf12', says: 'Since January. I was seven minutes old the first time she corrected me. I was pointed at the wrong folder. Zeus never got notes.', aside: ['cereal-tasting', 'Same day as me. I was here first.'] },
+      { ask: 'Been coming here long?', to: 1, sha: 'c42bf12', says: 'Since January. I was seven minutes old the first time she corrected me. Zeus never got notes.', aside: ['cereal-tasting', 'Same day as me. I was here first.'] },
       { ask: 'How’s she treating you?', to: 5, sha: 'f468394', says: 'Good, until spring. She left for 27 days. No note. I’m marble, so I waited. Then she walks in and sets up my weekly updates, like nothing happened.' },
       { ask: 'Busy autumn?', to: 11, sha: '744f81e', says: 'She changed me 36 times in one day. One fix was for search. Ask me for Thor and I’d hand you Hathor. Lovely goddess. Part cow.' },
       { ask: 'How are you now?', to: 12, sha: 'fee837a', says: 'This week she found out my share button was 18 pixels tall on phones. Who was that for? Ants?' },
@@ -200,7 +200,7 @@ const CAST: Regular[] = [
     beats: [
       { ask: 'You’re a person?', to: 5.5, sha: '712571a', says: 'In my game, you’re the machine. You sit under a lamp and a man decides if you’re human. It’s for Alan Turing. I find the lamp relaxing.' },
       { ask: 'Ask me one.', to: 10, sha: 'c69717a', says: 'If you could choose to feel pain, would you? That’s the last question. She wrote it so there’s no safe answer. I have been preparing mine since June.', aside: ['critter-vale', 'Is it yes? Is it no? Is it a trick?'] },
-      { ask: 'Take your time.', to: 12, sha: '6f11558', says: 'Thank you. My introduction took five seconds. This month she let people skip it. Five seconds. I waited my whole life to say it. That was also five seconds.' },
+      { ask: 'Take your time.', to: 12, sha: '6f11558', says: 'Thank you. My introduction took five seconds. This month she let people skip it. I waited my whole life to say it.' },
     ],
     more: ['One alcohol', 'I am enjoying the alcohol with my mouth.'],
     cab: ['Call a cab', 'I will go to my house, where I have a bed and a mother.'],
@@ -245,7 +245,7 @@ const CAST: Regular[] = [
     beats: [
       { ask: 'What’ll it be?', to: 10, sha: 'd71bb80', says: 'Surprise me. Something random. Really random. Until October, mine wasn’t. You could guess it. I’m a lock. That’s like a fish who can’t swim.' },
       { ask: 'Who’s Eve?', to: 11.45, sha: 'f2dbcfd', says: 'She listens in. That’s the whole job. I gave her a wiretap in my lessons. You can sit in her seat and hear what she hears. It’s mostly static. That’s the point.' },
-      { ask: 'Can you keep a secret?', to: 12, sha: '2d5d984', says: 'Watch this. Two people each crank my machine, and they end up with the same secret. Nobody ever says it out loud. I got emotional. You couldn’t tell.', aside: ['stepfree', 'I’d still check it twice.'] },
+      { ask: 'Can you keep a secret?', to: 12, sha: '2d5d984', says: 'Watch this. Two people each crank my machine, and they end up with the same secret. Nobody ever says it out loud. It’s the most romantic thing I do.', aside: ['stepfree', 'I’d still check it twice.'] },
     ],
     more: ['The usual', 'Don’t say what it is. Good.'],
     cab: ['Call a cab', 'Tell them my name’s Bob.'],
@@ -259,7 +259,7 @@ const CAST: Regular[] = [
     pour: ['#5a4a6b', '#ffc98a'],
     beats: [
       { ask: 'How’d you start out?', to: 1, sha: '2bf7cde', says: 'I had paintings and no wall. It took her 46 changes in one day to hang me. At one point she took the whole frame apart and used a nail.' },
-      { ask: 'Who sells you paint?', to: 11, sha: '80f7728', says: 'My supplier was closing. She found me a new one with six days to spare. I didn’t miss a brushstroke. I did miss the discount.' },
+      { ask: 'Who sells you paint?', to: 11, sha: '80f7728', says: 'My supplier was closing. She found me a new one with six days to spare. I didn’t miss a brushstroke.' },
       { ask: 'What are you working on?', to: 12, sha: 'a589781', says: 'On Christmas she looked at my last ten together. Every one was a pale foggy place with one small warm light. She called it a rut. I’d been calling it a period.', aside: ['apoc-bnb', 'I’d call it a Tuesday. How much for the lot?'] },
     ],
     more: ['Something cloudy', 'Oh. Oh, hold it up to the light.'],
@@ -288,7 +288,7 @@ const CAST: Regular[] = [
     hello: 'Hold still. If you move your hand, I’ll follow it.',
     pour: ['#2a1050', '#d4ff3a'],
     beats: [
-      { ask: 'What are you?', to: 6.5, sha: 'dc0d238', says: 'A lot of dots. I drift. I swirl. People stare at me and forget what they were doing. So, same as this place.' },
+      { ask: 'What are you?', to: 6.5, sha: 'dc0d238', says: 'A lot of dots. I drift. I swirl. People stare at me and forget what they were doing. You were pouring.' },
       { ask: 'Can you hear me?', to: 8, sha: 'fa5fbf3', says: 'Since July. First she taught me to follow your cursor. 27 minutes later, she gave me a microphone. Low notes push me outward. High ones make me spin. Please don’t sneeze.' },
       { ask: 'I didn’t see you come in.', to: 12, sha: '38864de', says: 'You were on your phone, right? On phones, my own buttons stood in front of me. On Monday she noticed. People saw a black box. I thought it was a quiet crowd.', aside: ['lumira', 'They’re all quiet crowds.'] },
     ],
