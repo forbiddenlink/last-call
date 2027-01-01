@@ -46,6 +46,13 @@ export const pour = (): void => {
 export const door = (): void => [1318, 1760, 2093].forEach((f, i) => tone(f, i * 0.09, 0.5, 0.05, 'sine'));
 /** One quarter of a glass: the pitch climbs as the bottle empties. */
 export const drop = (n: number): void => tone(330 * 2 ** (n / 8), 0, 0.28, 0.12, 'sine');
+/** The countdown climbs toward midnight. */
+export const tick = (second: number): void => tone(220 * 2 ** ((10 - second) / 12), 0, 0.2, 0.14, 'triangle');
+/** Two glasses, then the printer. */
+export const cheers = (): void => {
+  [2637, 3520, 5274].forEach((f, i) => tone(f, 0.7 + i * 0.015, 0.9, 0.06, 'sine'));
+  for (let i = 0; i < 14; i++) tone(i % 3 ? 190 : 240, 1.5 + i * 0.09, 0.04, 0.03, 'square');
+};
 /** A mumble under each line. Every regular has their own pitch. */
 export const voice = (id: string, length: number): void => {
   if (ctx?.state !== 'running') return;
