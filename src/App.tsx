@@ -377,7 +377,7 @@ export function App(): React.JSX.Element {
                 ))}
               </ul>
               <p className="mine">{compare(shift)}</p>
-              <p>{no > 0 ? `You said no to ${no === 1 ? 'one' : no} of my projects. ` : ''}I built {no === 1 ? 'it' : no > 1 ? 'them' : 'all of them'}. Now I have to do it for real.</p>
+              <p>{no > 0 ? `You said no to ${no === 1 ? 'one' : no} of my projects. ` : ''}I built {no === 1 ? 'it' : no > 1 ? 'them' : 'all of them'}. Now I have to say it for real.</p>
               <p className="rule"><q>Bartending taught me that saying no is a skill, not a weakness.</q> <cite><a href={POST} target="_blank" rel="noreferrer">Me, in March</a></cite></p>
               <div className="choices">
                 <button type="button" className="brass" onClick={saveTab}>Keep your tab</button>

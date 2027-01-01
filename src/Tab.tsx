@@ -12,7 +12,7 @@ export function compare({ kept, splashed, dry, cabbed }: Shift): string {
   const met = [...kept, ...splashed, ...dry, ...cabbed];
   const missed = MY_PICKS.filter((id) => !met.includes(id));
   const same = MY_PICKS.filter((id) => kept.includes(id));
-  const mine = `I poured for ${names(MY_PICKS)}.`;
+  const mine = `I poured for ${names(MY_PICKS)}. One needs more sources. The other stops in 2020.`;
   if (same.length === 2) return `${mine} Same as you. You’re hired.`;
   if (missed.length) return `${mine} You haven’t met ${missed.length === 2 ? 'either of them' : REGULARS[missed[0]].name} yet.`;
   if (same.length === 1) return `${mine} We agree on one. That’s a good shift.`;

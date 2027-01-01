@@ -219,7 +219,6 @@ button.sit:hover .portrait { transform: scale(1.04); }
 @media (max-width: 720px) {
   .scene { min-height: 0; }
   .stools { padding: 0 0.25rem; }
-  .intro .stools { width: 165%; max-width: none; flex: none; }
   .crowd { gap: 0.375rem; padding: 0.5rem; }
   .guest { width: 31%; }
   .crowd[data-size='m'] .guest { width: 23.5%; }
