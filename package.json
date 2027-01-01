@@ -1,0 +1,26 @@
+{
+  "name": "last-call",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "uvx pytest -q tests && pnpm build && python3 scripts/privacy_scan.py dist src scripts tests"
+  },
+  "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^6.0.0",
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/reenie-beanie": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
