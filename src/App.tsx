@@ -13,6 +13,8 @@ const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const POUR_MS = CALM ? 0 : 1300;
 /** Long enough to read a heckle before the next one. */
 const HECKLE_MS = 2400;
+/** With nobody pouring, the next one speaks up after this long. */
+const ARGUE_MS = 3200;
 const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 /** Last call is poured in quarters. A full glass takes four, and the bottle holds two glasses. */
 const FULL = 4;
@@ -222,20 +224,31 @@ export function App(): React.JSX.Element {
   }
 
   const poured = BOTTLE - left;
-  useEffect(() => {
-    if (!poured) return;
-    drop(poured);
+  /** Somebody with an empty glass speaks up. Returns false when they have all had their say. */
+  function heckle(repeat: boolean): boolean {
     const h = heckles.current;
-    if (Date.now() - h.at < HECKLE_MS) return;
     const thirsty = stayed.filter((id) => id !== h.to && !nips[id]);
     const fresh = thirsty.filter((id) => !h.said.includes(id));
-    const pool = fresh.length ? fresh : thirsty;
+    const pool = fresh.length || !repeat ? fresh : thirsty;
     const id = pool[Math.floor(Math.random() * pool.length)];
-    if (!id) return;
+    if (!id) return false;
     heckles.current = { ...h, at: Date.now(), said: [...h.said, id] };
     setHeckler(id);
     voice(id, HECKLES[id].length);
+    return true;
+  }
+  useEffect(() => {
+    if (!poured) return;
+    drop(poured);
+    if (Date.now() - heckles.current.at >= HECKLE_MS) heckle(true);
   }, [poured]);
+
+  // They keep arguing between pours, while there is still time to pour it back.
+  useEffect(() => {
+    if (phase !== 'last' || !poured || CALM || still) return;
+    const t = setInterval(() => { if (!heckle(false)) clearInterval(t); }, ARGUE_MS);
+    return () => clearInterval(t);
+  }, [phase, poured, still]);
 
   useEffect(() => {
     if (phase !== 'count' || still) return;
