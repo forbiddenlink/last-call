@@ -20,18 +20,22 @@ export function compare({ kept, splashed, dry, cabbed }: Shift): string {
   return cab.length ? `${mine} You put ${cab.length === 2 ? 'them both' : REGULARS[cab[0]].name} in a cab.` : `${mine} We’d argue about this until close.`;
 }
 
-/** One list of lines, so the paper on screen and the saved picture can’t disagree. */
-function parts({ kept, splashed, dry, cabbed }: Shift): Part[] {
-  const all: Part[] = [
+function groups({ kept, splashed, dry, cabbed }: Shift): { title: string; ids: Id[] }[] {
+  return [
     { title: 'Got a 2027', ids: kept },
     { title: 'Got a splash', ids: splashed },
     { title: 'Went home thirsty', ids: dry },
     { title: 'In a cab', ids: cabbed },
-  ];
+  ].filter((g) => g.ids.length);
+}
+
+/** One list of lines, so the paper on screen and the saved picture can’t disagree. */
+function parts(shift: Shift): Part[] {
+  const { kept, splashed, dry, cabbed } = shift;
   const served = kept.length + splashed.length + dry.length + cabbed.length;
   return [
     { row: ['Regulars served', String(served)] },
-    ...all.filter((p) => p.ids?.length),
+    ...groups(shift),
     { row: ['Total', kept.length === 1 ? '1 year' : `${kept.length} years`] },
     { row: ['Tip', 'finish something'] },
     { text: `The bartender poured for ${names(MY_PICKS)}.` },
@@ -54,10 +58,10 @@ export function Receipt({ shift }: { shift: Shift }): React.JSX.Element {
   );
 }
 
+/** The tab as Markdown, ready to paste into a DEV comment. */
 export function tabText(shift: Shift): string {
-  const home = shift.splashed.length + shift.dry.length + shift.cabbed.length;
-  const who = shift.kept.length ? `I gave ${names(shift.kept)} a 2027` : 'I gave nobody a 2027';
-  return `${who} and sent ${home} home. https://${SITE}`;
+  const lines = groups(shift).map((g) => `- ${g.title}: ${names(g.ids)}`);
+  return `My tab from Last Call:\n\n${lines.join('\n')}\n\nhttps://${SITE}`;
 }
 
 const W = 720;
