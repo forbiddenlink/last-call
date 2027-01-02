@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Portrait } from './art';
+import { BackBar } from './BackBar';
 import { Glass, Nip } from './Glass';
 import { bell, cheers, door, drop, pour as pourSound, setSound, stamp, tick, voice } from './sound';
-import { COUNTDOWN, facts, HECKLES, REGULARS, ROUNDS, type Id } from './story';
+import { commitUrl, COUNTDOWN, facts, HECKLES, REGULARS, ROUNDS, when, type Id } from './story';
 import { compare, Receipt, tabImage, tabText, type Shift } from './Tab';
 
 type Phase = 'intro' | 'bar' | 'last' | 'count' | 'home';
@@ -12,15 +13,16 @@ const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const POUR_MS = CALM ? 0 : 1300;
 /** Long enough to read a heckle before the next one. */
 const HECKLE_MS = 2400;
+/** With nobody pouring, the next one speaks up after this long. */
+const ARGUE_MS = 3200;
 const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 /** Last call is poured in quarters. A full glass takes four, and the bottle holds two glasses. */
 const FULL = 4;
 const BOTTLE = 2 * FULL;
 const POST = 'https://dev.to/liztacular/my-bartending-job-taught-me-more-about-software-than-school-did-1iap';
+const COMMENTS = 'https://dev.to/liztacular/my-2026-projects-walk-into-a-bar-5d6f#comments';
 const SEEN = 'last-call-rounds';
 
-const when = (iso: string): string =>
-  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const list = new Intl.ListFormat('en-US');
 
 function readSeen(): number[] {
@@ -53,6 +55,7 @@ export function App(): React.JSX.Element {
   const [heckler, setHeckler] = useState<Id | null>(null);
   const [second, setSecond] = useState(10);
   const [note, setNote] = useState('');
+  const [browsing, setBrowsing] = useState(false);
   const heckles = useRef<{ at: number; to?: Id; said: Id[] }>({ at: 0, said: [] });
   const words = useRef<HTMLParagraphElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -98,7 +101,7 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     if (phase !== 'intro') title.current?.focus({ preventScroll: true });
-  }, [phase, hour]);
+  }, [phase, hour, browsing]);
 
   // Choosing removes the button that was focused. Hand keyboard focus to what was just said.
   useEffect(() => {
@@ -221,20 +224,31 @@ export function App(): React.JSX.Element {
   }
 
   const poured = BOTTLE - left;
-  useEffect(() => {
-    if (!poured) return;
-    drop(poured);
+  /** Somebody with an empty glass speaks up. Returns false when they have all had their say. */
+  function heckle(repeat: boolean): boolean {
     const h = heckles.current;
-    if (Date.now() - h.at < HECKLE_MS) return;
     const thirsty = stayed.filter((id) => id !== h.to && !nips[id]);
     const fresh = thirsty.filter((id) => !h.said.includes(id));
-    const pool = fresh.length ? fresh : thirsty;
+    const pool = fresh.length || !repeat ? fresh : thirsty;
     const id = pool[Math.floor(Math.random() * pool.length)];
-    if (!id) return;
+    if (!id) return false;
     heckles.current = { ...h, at: Date.now(), said: [...h.said, id] };
     setHeckler(id);
     voice(id, HECKLES[id].length);
+    return true;
+  }
+  useEffect(() => {
+    if (!poured) return;
+    drop(poured);
+    if (Date.now() - heckles.current.at >= HECKLE_MS) heckle(true);
   }, [poured]);
+
+  // They keep arguing between pours, while there is still time to pour it back.
+  useEffect(() => {
+    if (phase !== 'last' || !poured || CALM || still) return;
+    const t = setInterval(() => { if (!heckle(false)) clearInterval(t); }, ARGUE_MS);
+    return () => clearInterval(t);
+  }, [phase, poured, still]);
 
   useEffect(() => {
     if (phase !== 'count' || still) return;
@@ -253,10 +267,10 @@ export function App(): React.JSX.Element {
     : kept.length === 2 ? `${list.format(kept.map((id) => REGULARS[id].name))} get a 2027.`
     : kept.length === 1 ? `${REGULARS[kept[0]].name} gets a 2027.`
     : 'Everybody got a splash. Nobody got a year.';
-  const clock = phase === 'home' ? 'Midnight' : phase === 'count' ? '11:59 PM' : phase === 'last' ? '11:55 PM' : phase === 'bar' ? `${5 + hour} PM` : 'Dec 31';
+  const clock = browsing ? '2026' : phase === 'home' ? 'Midnight' : phase === 'count' ? '11:59 PM' : phase === 'last' ? '11:55 PM' : phase === 'bar' ? `${5 + hour} PM` : 'Dec 31';
 
   return (
-    <main className={`room ${phase}${active ? ' serving' : ''}${still ? ' still' : ''}`} style={phase === 'count' ? { '--dark': (11 - second) / 10 } as React.CSSProperties : undefined}>
+    <main className={`room ${browsing ? 'browsing' : phase}${active ? ' serving' : ''}${still ? ' still' : ''}`} style={phase === 'count' ? { '--dark': (11 - second) / 10 } as React.CSSProperties : undefined}>
       <header>
         <h1 className={phase === 'last' || phase === 'intro' ? 'sign lit' : 'sign'}>Last Call</h1>
         <p className="clock">{clock}</p>
@@ -266,6 +280,7 @@ export function App(): React.JSX.Element {
         </div>
       </header>
 
+      {browsing ? <BackBar onClose={() => setBrowsing(false)} /> : <>
       <div className="scene" data-seat={who ? table.indexOf(who) : undefined}>
         <div className="window" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${-((i * 1.7) % 9)}s`, animationDuration: `${7 + (i % 5)}s` }} />)}{phase === 'home' && BURSTS.map(([x, y, color], i) => <Burst key={x} x={x} y={y} color={color} delay={i * 0.55} />)}</div>
         {phase === 'intro' || phase === 'bar' ? (
@@ -312,10 +327,11 @@ export function App(): React.JSX.Element {
           <div className="say">
             <h2 className="big">I’ve been bartending since 2013. Tonight’s crowd is code.</h2>
             <p>I built every one of these regulars. When they say “she,” they mean me. Each drink is their real 2026, one layer of commits a month.</p>
-            <p>Hear them out. Pour them another and they stay for last call. Call a cab and they don’t.</p>
+            <p>Hear them out. Pour them another and they stay for last call. Call a cab and they don’t. At midnight, only two get a 2027.</p>
             <div className="choices">
               <button type="button" className="brass" onClick={() => open(0)}>Take my shift</button>
               {!sound && <button type="button" className="brass dark" onClick={() => { setSound(true); setSoundOn(true); open(0); }}>Take it with sound</button>}
+              <button type="button" className="plain" onClick={() => setBrowsing(true)}>See the whole year</button>
             </div>
           </div>
         )}
@@ -332,7 +348,7 @@ export function App(): React.JSX.Element {
               <p className="speech" ref={words} tabIndex={-1} key={`${line}${pouring}`}>{pouring ? <q>{beat?.ask}</q> : line}</p>
               {aside && <p className="aside" key={aside[1]}><b>{REGULARS[aside[0]].name}</b> {aside[1]}</p>}
               {call && served && <p className="rule"><q>{round.note}</q> <cite><a href={POST} target="_blank" rel="noreferrer">Me, on what bartending taught me about code</a></cite></p>}
-              {!pouring && proof && <p className="proof"><a href={`https://github.com/forbiddenlink/${who}/commit/${proof.sha}`} target="_blank" rel="noreferrer">{when(proof.at)} · {proof.msg}</a></p>}
+              {!pouring && proof && <p className="proof"><a href={commitUrl(who, proof.sha)} target="_blank" rel="noreferrer">{when(proof.at)} · {proof.msg}</a></p>}
               <div className="choices">
                 {next ? <button type="button" className="brass" aria-disabled={pouring} onClick={ask}>{next.ask}</button>
                   : !call ? !pouring && (['more', 'cab'] as const).map((a) => <button type="button" key={a} className={a === 'cab' ? 'brass dark' : 'brass'} onClick={() => decide(a)}>{a === 'more' ? <Pint /> : <Cab />}{active[a][0]}</button>)
@@ -382,7 +398,9 @@ export function App(): React.JSX.Element {
               <div className="choices">
                 <button type="button" className="brass" onClick={saveTab}>Keep your tab</button>
                 <button type="button" className="brass dark" onClick={again}>Work another shift</button>
+                <button type="button" className="brass dark" onClick={() => setBrowsing(true)}>See the whole year</button>
                 <button type="button" className="plain" onClick={copyTab}>Copy as text</button>
+                <a className="plain" href={COMMENTS} target="_blank" rel="noreferrer">Argue with me on DEV</a>
               </div>
               <p className="note" role="status">{note}</p>
             </div>
@@ -390,6 +408,7 @@ export function App(): React.JSX.Element {
           </div>
         )}
       </section>
+      </>}
     </main>
   );
 }
