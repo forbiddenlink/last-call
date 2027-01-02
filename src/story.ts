@@ -18,6 +18,9 @@ export type Regular = { id: Id; name: string; hello: string; beats: Beat[]; more
 
 type Facts = { created: string; archived: string | null; url: string; total: number; months: number[]; days: Record<string, number>; cited: Record<string, { at: string; msg: string }> };
 export const facts = data as unknown as Record<Id, Facts>;
+export const commitUrl = (id: Id, sha: string): string => `https://github.com/forbiddenlink/${id}/commit/${sha}`;
+export const when = (iso: string): string =>
+  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 // `note` quotes Liz's post "My Bartending Job Taught Me More About Software Than School Did".
 // Every date and number below is checked against GitHub by tests/test_regulars.py.
